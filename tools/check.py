@@ -161,7 +161,7 @@ def verify_plugin(plugin, loader, checks, sdk_path):
     require(not missing, f"missing installed ViceHook exports: {sorted(missing)}")
     require(plugin.exports() == ADDON_EXPORTS, f"unexpected addon exports: {plugin.exports()}")
     manifest = struct.pack("<4I65s97s33sx", 0x314D414B, 212, 1, 1, b"local.focusloot",
-                           "FocusLoot · 专注拾取".encode(), b"3.1.0")
+                           "FocusLoot · 专注拾取".encode(), b"3.1.1")
     require(manifest in plugin.data, "missing or stale Kerosene addon manifest")
     # Older builds could resolve world and HUD functions by name at runtime.
     for name in ("worldGetAll", "mapMarkerAdd", "mapMarkerRemove", "getTextWidth",

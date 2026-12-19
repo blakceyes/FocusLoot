@@ -1,12 +1,15 @@
 #pragma once
 #include <atomic>
 #include "Hud.h"
+#include "Language.h"
 #include "kerosene/kerosene_addon.h"
 
 namespace nativefocus {
 struct Defaults {
     int enabled=1,assist=1,strength=50,radius=60,limit=12,opacity=90,diamond=0,distance=0;
     int cash=1,drugs=1,safes=1,important=1;
+    int language=Automatic;
+    bool hostChinese=false;
 };
 struct Menu {
     using Value=std::atomic<int32_t>;
@@ -14,6 +17,81 @@ struct Menu {
     Value cash{1},drugs{1},safes{1},important{1};
     std::atomic<bool> bypass{},clean{},ready{},active{};
     std::atomic<unsigned> drawn{};
+    std::atomic<bool> chinese{};
+    // The remaining UI state is used only on Kerosene's menu fiber.
+    bool hostChinese=false;
+    const KeroseneApiV1* host=nullptr;
+    struct Text {
+        const char *zh,*en,*helpZh,*helpEn;
+    };
+    enum Row { State,Lang,Enable,Strength,ThroughWalls,Markers,Radius,Shape,Distance,
+               Opacity,Limit,Categories,Cash,Drugs,Safes,Important,RowCount };
+    static constexpr Text copy[]={
+        {"当前状态","Focus status","按 End 临时切回原版，再按一次恢复。",
+         "Press End to switch to the original view. Press it again to restore FocusLoot."},
+        {"Language / 语言","Language / 语言","自动跟随 Kerosene。选定语言立即生效，不影响主菜单。",
+         "Auto follows Kerosene. Select a language to change only FocusLoot immediately."},
+        {"启用增强","Enable FocusLoot","仅在原版专注中生效。重新开启可解除临时原版。",
+         "Enhance Focus Mode only. Turn this back on to leave the original view."},
+        {"原生轮廓强度","Outline strength","只增强被完全遮挡的原版轮廓。设为零可单用屏幕标记。",
+         "Boost fully obscured outlines. Set to zero to use only HUD markers."},
+        {"厚墙辅助","Through-wall markers","",""},
+        {"屏幕标记","HUD markers","隔墙标出原版已识别的物品，关闭可单看原生轮廓。",
+         "Mark detected items through walls. Turn this off to show only the game's outlines."},
+        {"显示范围","Display range","只限制屏幕标记，无法扩大原版识别范围。",
+         "Limit how far away markers appear. This does not extend the game's detection range."},
+        {"标记形状","Marker shape","标记固定在物品位置，不会为避免重叠而移动。",
+         "Choose corner brackets or a diamond. Markers stay anchored to each item."},
+        {"显示距离","Show distance","在标记下方显示整数米数。密集时文字可能重叠。",
+         "Show the distance in meters. Labels may overlap when items are close together."},
+        {"不透明度","Marker opacity","数值越小，屏幕标记越淡。",
+         "Lower values make markers more transparent."},
+        {"显示上限","Marker limit","优先显示附近物品。",
+         "Set the maximum number of markers. Closer items take priority."},
+        {"物品类别","Loot categories","",""},
+        {"现金与密码","Cash and codes","浅绿。现金和密码使用同一组原版高亮。",
+         "Light green. The game groups cash and codes together."},
+        {"药物","Drugs","紫色。按原版高亮及模型判断，无法确认每件物品能否出售。",
+         "Purple. Matches game highlights and item models. Some items may not be sellable."},
+        {"保险箱","Safes and lockboxes","金色。包含原版高亮的保险箱和锁箱模型。",
+         "Gold. Includes safes and lockboxes highlighted by the game."},
+        {"重要物品","Important items","天蓝。包含收藏品、宝藏、珠宝和其他线索。",
+         "Sky blue. Includes collectibles, treasure, jewelry and clues."}
+    };
+    static_assert(std::size(copy)==RowCount);
+    KeroItem rows[RowCount]{},englishShape{};
+    const char* toggleNotice() const {
+        if (chinese) return bypass?"专注拾取 · 临时原版":"专注拾取 · 恢复增强";
+        return bypass?"FocusLoot - Original view":"FocusLoot - Enhancements restored";
+    }
+    bool translate(bool zh) {
+        void* c=host->context;
+        for (unsigned i=0;i<RowCount;++i) {
+            if (i==Shape) continue;
+            const auto& t=copy[i];
+            if (host->item_set_label(c,rows[i],zh?t.zh:t.en)!=KEROSENE_OK ||
+                (*t.helpEn && host->item_set_description(c,rows[i],zh?t.helpZh:t.helpEn)!=KEROSENE_OK))
+                return false;
+        }
+        // The host copies list options and has no option-text setter.
+        if (host->item_set_visible(c,rows[Shape],zh)!=KEROSENE_OK ||
+            host->item_set_visible(c,englishShape,!zh)!=KEROSENE_OK) return false;
+        chinese=zh;
+        return true;
+    }
+    static void KEROSENE_CALL setLanguage(void* user,int32_t choice) {
+        auto& m=*static_cast<Menu*>(user);
+        const bool zh=useChinese(choice,m.hostChinese);
+        if (m.mode==Mode::Hosted && zh!=m.chinese) m.translate(zh);
+    }
+    template<bool fromChinese>
+    static void KEROSENE_CALL setShape(void* user,int32_t value) {
+        auto& m=*static_cast<Menu*>(user);
+        if (m.mode!=Mode::Hosted) return;
+        m.diamond=value!=0;
+        // Only the original row owns the saved key. Setters do not fire callbacks.
+        m.host->item_set_list(m.host->context,fromChinese?m.englishShape:m.rows[Shape],m.diamond);
+    }
     enum class Mode { Pending,Standalone,Hosted,Stopped };
     std::atomic<Mode> mode{Mode::Pending};
     bool running() const {
@@ -30,6 +108,8 @@ struct Menu {
                 std::clamp(int(opacity),10,100),diamond!=0,distance!=0};
     }
     void load(const Defaults& d) {
+        hostChinese=d.hostChinese;
+        chinese=useChinese(d.language,hostChinese);
         enabled=d.enabled!=0; assist=d.assist!=0; strength=std::clamp(d.strength,0,100);
         radius=std::clamp(d.radius,5,120); limit=std::clamp(d.limit,1,int(maxDrawn));
         opacity=std::clamp(d.opacity,10,100); diamond=d.diamond!=0; distance=d.distance!=0;
@@ -60,10 +140,15 @@ struct Menu {
     static void KEROSENE_CALL status(void* user,char* out,uint32_t size) {
         auto& m=*static_cast<Menu*>(user);
         if (!out || !size) return;
-        const char* label=!m.ready ? "未就绪" : !m.enabled ? "已关闭" : m.bypass ? "临时原版" :
-                          !m.active ? "等待专注" : m.clean ? "纯净模式" : !m.assist ? "标记已关" : nullptr;
+        const bool zh=m.chinese;
+        const char* label=!m.ready ? (zh?"未就绪":"Not ready") :
+                          !m.enabled ? (zh?"已关闭":"Disabled") :
+                          m.bypass ? (zh?"临时原版":"Original view") :
+                          !m.active ? (zh?"等待专注":"Waiting for Focus") :
+                          m.clean ? (zh?"纯净模式":"Clean mode") :
+                          !m.assist ? (zh?"标记已关":"Markers off") : nullptr;
         if (label) std::snprintf(out,size,"%s",label);
-        else std::snprintf(out,size,"显示 %u 个",m.drawn.load());
+        else std::snprintf(out,size,zh?"显示 %u 个":"Markers: %u",m.drawn.load());
     }
     static void KEROSENE_CALL event(void* user,const KeroEventV1* e) {
         auto& m=*static_cast<Menu*>(user);
@@ -73,45 +158,54 @@ struct Menu {
             e->data_size>=sizeof(KeroCleanModeV1))
             m.clean=static_cast<const KeroCleanModeV1*>(e->data)->on!=0;
     }
-    // UI fiber: keep only our own storage after this returns. No calls into
-    // Kerosene from an engine callback, script loop, unload or DllMain.
+    // Use host callbacks only on the UI fiber, never from the game or script loop.
     int32_t attach(const KeroseneApiV1* api,const Defaults& d) {
         stop();
         if (!api || !KEROSENE_API_HAS(api,item_set_saved) ||
             api->abi_major!=KEROSENE_ADDON_ABI_MAJOR || api->abi_minor<1 ||
             !api->menu_create || !api->add_header || !api->add_info || !api->add_toggle ||
             !api->add_int || !api->add_list || !api->get_state || !api->item_set_saved ||
-            !api->subscribe) return KEROSENE_UNSUPPORTED_ABI;
+            !api->item_set_label || !api->item_set_description || !api->item_set_visible ||
+            !api->item_set_list || !api->subscribe) return KEROSENE_UNSUPPORTED_ABI;
+        host=api;
         load(d);
         void* c=api->context;
         clean=(api->get_state(c)&KEROSENE_STATE_CLEAN_MODE)!=0;
         const auto page=api->menu_create(c,"FocusLoot · 专注拾取");
         if (!page) return KEROSENE_LIMIT;
-        auto saved=[&](KeroItem id) {
+        // Kerosene freezes "page/label" as the save key at item_set_saved.
+        // Register v3.1.0 keys before applying translated labels.
+        auto saved=[&](Row row,KeroItem id) {
+            rows[row]=id;
             return id && api->item_set_saved(c,id,1)==KEROSENE_OK;
         };
-        auto toggle=[&](const char* name,const char* desc,Value& v) {
-            return saved(api->add_toggle(c,page,name,desc,v,setValue,&v));
+        auto toggle=[&](Row row,Value& v) {
+            return saved(row,api->add_toggle(c,page,copy[row].zh,copy[row].helpZh,v,setValue,&v));
         };
-        auto number=[&](const char* name,const char* desc,Value& v,int lo,int hi,int step,const char* fmt) {
-            return saved(api->add_int(c,page,name,desc,v,lo,hi,step,fmt,setValue,&v));
+        auto number=[&](Row row,Value& v,int lo,int hi,int step,const char* fmt) {
+            return saved(row,api->add_int(c,page,copy[row].zh,copy[row].helpZh,v,lo,hi,step,fmt,setValue,&v));
         };
-        static const char* const shapes[]={"四角框","菱形"};
-        if (!api->add_info(c,page,"当前状态","按 End 临时切回原版，再按一次恢复。",status,this) ||
-            !saved(api->add_toggle(c,page,"启用增强","仅在原版专注中生效。重新开启可解除临时原版。",enabled,setEnabled,this)) ||
-            !number("原生轮廓强度","只增强原本遮挡强度为零的目标。设为零可单用屏幕标记。",strength,0,100,5,"%d%%") ||
-            !api->add_header(c,page,"厚墙辅助") ||
-            !toggle("屏幕标记","隔墙标出原版已识别的物品，关闭可单看原生轮廓。",assist) ||
-            !number("显示范围","只限制屏幕标记，无法扩大原版识别范围。",radius,5,120,5,"%d m") ||
-            !saved(api->add_list(c,page,"标记形状","固定在物品位置，不移动避让。",shapes,2,diamond,setValue,&diamond)) ||
-            !toggle("显示距离","在标记下方显示整数米数。密集时文字可能重叠。",distance) ||
-            !number("不透明度","数值越小，屏幕标记越淡。",opacity,10,100,5,"%d%%") ||
-            !number("显示上限","优先显示附近物品。",limit,1,maxDrawn,1,"%d") ||
-            !api->add_header(c,page,"物品类别") ||
-            !toggle("现金与密码","浅绿。现金和密码使用同一组原版高亮。",cash) ||
-            !toggle("药物","紫色。按原版高亮及模型判断，无法确认每件物品的售价。",drugs) ||
-            !toggle("保险箱","金色。包含原版高亮的保险箱和锁箱模型。",safes) ||
-            !toggle("重要物品","天蓝。包含收藏品、宝藏、珠宝和其他线索。",important) ||
+        static const char* const languages[]={"Auto (Kerosene)","English","简体中文"};
+        static const char* const shapesZh[]={"四角框","菱形"};
+        static const char* const shapesEn[]={"Corner brackets","Diamond"};
+        rows[State]=api->add_info(c,page,copy[State].zh,copy[State].helpZh,status,this);
+        if (!rows[State] ||
+            !saved(Lang,api->add_list(c,page,copy[Lang].zh,copy[Lang].helpZh,
+                                     languages,3,languageChoice(d.language),setLanguage,this)) ||
+            !saved(Enable,api->add_toggle(c,page,copy[Enable].zh,copy[Enable].helpZh,
+                                         enabled,setEnabled,this)) ||
+            !number(Strength,strength,0,100,5,"%d%%") ||
+            !(rows[ThroughWalls]=api->add_header(c,page,copy[ThroughWalls].zh)) ||
+            !toggle(Markers,assist) || !number(Radius,radius,5,120,5,"%d m") ||
+            !saved(Shape,api->add_list(c,page,copy[Shape].zh,copy[Shape].helpZh,
+                                       shapesZh,2,diamond,setShape<true>,this)) ||
+            !(englishShape=api->add_list(c,page,copy[Shape].en,copy[Shape].helpEn,
+                                         shapesEn,2,diamond,setShape<false>,this)) ||
+            !toggle(Distance,distance) || !number(Opacity,opacity,10,100,5,"%d%%") ||
+            !number(Limit,limit,1,maxDrawn,1,"%d") ||
+            !(rows[Categories]=api->add_header(c,page,copy[Categories].zh)) ||
+            !toggle(Cash,cash) || !toggle(Drugs,drugs) || !toggle(Safes,safes) ||
+            !toggle(Important,important) || !translate(chinese) ||
             api->subscribe(c,KEROSENE_EVENT_EFFECTS_OFF,event,this)<=0 ||
             api->subscribe(c,KEROSENE_EVENT_CLEAN_MODE_CHANGED,event,this)<=0)
             return KEROSENE_LIMIT;

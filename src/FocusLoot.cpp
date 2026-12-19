@@ -10,7 +10,7 @@
 #include "Routing.h"
 #include "Menu.h"
 
-KEROSENE_ADDON_MANIFEST("local.focusloot", "FocusLoot · 专注拾取", "3.1.0", 1);
+KEROSENE_ADDON_MANIFEST("local.focusloot", "FocusLoot · 专注拾取", "3.1.1", 1);
 
 namespace nativefocus {
 using ResolvePed = void* (*)(const Entity*);
@@ -89,8 +89,23 @@ void unload() {
     report("unload");
     // ViceHook owns the detour and removes it before the module is released.
 }
+bool keroseneChinese() {
+    const auto module=GetModuleHandleW(L"Kerosene.asi");
+    if (!module) return false;
+    wchar_t path[MAX_PATH]{};
+    const auto n=GetModuleFileNameW(module,path,MAX_PATH);
+    auto* slash=n && n<MAX_PATH ? std::wcsrchr(path,L'\\') : nullptr;
+    if (!slash || slash-path+23>=MAX_PATH) return false;
+    std::wcscpy(slash+1,L"Kerosene\\settings.ini");
+    std::FILE* file=::_wfopen(path,L"rb");
+    if (!file) return false;
+    const bool chinese=readHostLanguage(file);
+    std::fclose(file);
+    return chinese;
+}
 Defaults readSettings() {
     Defaults config;
+    config.hostChinese=keroseneChinese();
     wchar_t path[MAX_PATH]{};
     const auto dll=GetModuleHandleW(L"ViceHook.dll");
     const auto n=dll ? GetModuleFileNameW(dll,path,MAX_PATH) : 0;
@@ -112,6 +127,7 @@ Defaults readSettings() {
     config.distance=setting(L"HudDistance",0);
     config.diamond=setting(L"HudDiamond",0);
     config.opacity=setting(L"HudOpacity",90);
+    config.language=setting(L"Language",Automatic);
     return config;
 }
 bool validate() {
@@ -149,7 +165,7 @@ bool start() {
     menu.ready=true;
     char line[220]{};
     std::snprintf(line,sizeof(line),
-        "[FocusLoot] 3.1 hybrid ready. %s. End toggles. No scans. HUD lifetime=%llu ms.",
+        "[FocusLoot] 3.1.1 hybrid ready. %s. End toggles. No scans. HUD lifetime=%llu ms.",
         menu.mode==Menu::Mode::Standalone?"ViceHook standalone":"Kerosene addon",
         static_cast<unsigned long long>(lifetimeMs));
     logLine(line);
@@ -164,7 +180,7 @@ void script() {
             report("before-toggle");
             menu.bypass=!menu.bypass.load();
             logLine(menu.bypass?"[FocusLoot] Original mode":"[FocusLoot] Hybrid mode");
-            showNotification(menu.bypass?"专注拾取 · 临时原版":"专注拾取 · 恢复增强");
+            showNotification(menu.toggleNotice());
         }
         const bool running=menu.running() && menu.enabled;
         alignas(16) const Entity player=running ? vh::invoke<Entity>(playerId) : Entity{};

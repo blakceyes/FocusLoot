@@ -4,13 +4,13 @@
 
 FocusLoot is a **GTA VI story mode mod** for ViceHook. It adds through-wall HUD markers for cash, safes, drugs and valuables detected by the game's Focus Mode. The optional Kerosene menu lets you adjust range and filters in game.
 
-[下载插件 · Download for Windows x64](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.0/FocusLoot-v3.1.0-win64.zip) · [版本说明与 SHA-256 校验文件](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.0) · [English quick start](#english-quick-start)
+[下载插件 · Download for Windows x64](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.1/FocusLoot-v3.1.1-win64.zip) · [版本说明与 SHA-256 校验文件](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.1) · [English quick start](#english-quick-start)
 
 ## English quick start
 
-1. Use the VODKA Windows x64 port of the Xbox 1.0.2.1 story build with [ViceHook 0.14.2](https://github.com/0x000NULL/vicehook/releases/tag/v0.14.2). Install [Kerosene 0.13.5-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.13.5-alpha) if you want the in-game settings page.
+1. Use the VODKA Windows x64 port of the Xbox 1.0.2.1 story build with [ViceHook 0.14.2](https://github.com/0x000NULL/vicehook/releases/tag/v0.14.2). Install [Kerosene 0.13.5-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.13.5-alpha) or newer if you want the in-game settings page.
 2. Extract `FocusLoot.asi` into the `mods` folder next to `ViceHook.dll`. Keep your existing `FocusLoot.ini` when upgrading. To change defaults without Kerosene, copy `FocusLoot.example.ini` there as `FocusLoot.ini`.
-3. Start the game and activate Focus Mode. Press **End** to switch between the original and enhanced views. With Kerosene, open **F4 → Addons → FocusLoot**. The addon's controls are in Chinese.
+3. Start the game and activate Focus Mode. Press **End** to switch between the original and enhanced views. With Kerosene, open **F4 → Addons → FocusLoot**. The menu automatically follows Kerosene's language (`zh-CN` shows Chinese; all other languages default to English), and you can also switch manually via **Language / 语言** inside the addon page without losing saved v3.1.0 settings.
 
 The 5–120 m range setting (60 m by default) limits displayed markers. The game still determines which objects it detects. Empty safes may stay marked if the game keeps highlighting them, and the drug filter cannot verify resale value.
 
@@ -18,15 +18,15 @@ The 5–120 m range setting (60 m by default) limits displayed markers. The game
 
 适用于 Windows x64 上通过 VODKA 运行的 Xbox 1.0.2.1 移植版。其他游戏版本未经验证。插件会检查游戏版本和相关函数，检查失败时保留原版显示。
 
-1. 确认已安装 [ViceHook 0.14.2](https://github.com/0x000NULL/vicehook/releases/tag/v0.14.2)。需要在游戏里调整显示范围、选择物品类别时，再安装 [Kerosene 0.13.5-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.13.5-alpha)。
-2. 从上方下载 `FocusLoot-v3.1.0-win64.zip`，解压后将 **`FocusLoot.asi`** 放到 VODKA 的 `mods` 文件夹，与 `ViceHook.dll` 放在一起。升级时替换旧的 ASI，保留已有的 `FocusLoot.ini`。
+1. 确认已安装 [ViceHook 0.14.2](https://github.com/0x000NULL/vicehook/releases/tag/v0.14.2)。需要在游戏里调整显示范围、选择物品类别时，再安装 [Kerosene 0.13.5-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.13.5-alpha) 或更新版本。
+2. 从上方下载 `FocusLoot-v3.1.1-win64.zip`，解压后将 **`FocusLoot.asi`** 放到 VODKA 的 `mods` 文件夹，与 `ViceHook.dll` 放在一起。升级时替换旧的 ASI，保留已有的 `FocusLoot.ini`。
 3. 启动游戏并进入原版专注。若游戏已经运行，退出专注、等高亮消失后按 **Insert** 即可重载。该操作会重载全部 ViceHook 插件。
 
 使用默认设置只需复制一个 ASI。卸载时，退出游戏并移走 `FocusLoot.asi` 即可。
 
 ## 游戏内操作
 
-- **F4 → 扩展 → FocusLoot · 专注拾取** 打开 Kerosene 菜单。若找不到此页，在「设置 → 高级 → 扩展设置」中检查扩展总开关和 FocusLoot 开关。
+- **F4 → 扩展 → FocusLoot · 专注拾取** 打开 Kerosene 菜单。菜单默认自动跟随 Kerosene 语言（简体中文显示中文，其他语言显示英文），也可通过 **Language / 语言** 单独切换中英文，且保留 v3.1.0 已保存的设置。若找不到此页，在「设置 → 高级 → 扩展设置」中检查扩展总开关和 FocusLoot 开关。
 - **End** 临时切回原版，再按一次恢复增强。临时状态不会保存。
 - 只想看隔墙标记时，将「原生轮廓强度」设为 0。只想看增强轮廓时，关闭「屏幕标记」。Kerosene 的纯净模式也会隐藏标记。
 
@@ -43,6 +43,7 @@ The 5–120 m range setting (60 m by default) limits displayed markers. The game
 
 | 设置 | 默认值 | 用途 |
 | --- | --- | --- |
+| `Language` | 0 | 0 自动跟随 Kerosene（非简体中文显示英文），1 英文，2 简体中文 |
 | `Enabled` | 1 | 启用增强 |
 | `NativeStrength` | 50 | 原生轮廓强度，0–100% |
 | `HudMarkers` | 1 | 显示屏幕标记 |
@@ -62,7 +63,7 @@ Kerosene 开启「保存扩展值」后，会把菜单选择写入 `mods/Kerosen
 - 插件在收到清除信号后移除标记。游戏停止更新物品高亮后，标记会在约 240 毫秒后过期。如果游戏仍在高亮已搜空的保险箱，标记可能保留。
 - 插件直接使用原版专注事件，不扫描场景物体池。每帧最多尝试投影 24 个目标，最多绘制 16 个标记。位置过滤会减少轻微抖动，密集处的距离文字仍可能重叠。
 
-若看不到效果，可在 `mods/ViceHook.log` 搜索 `[FocusLoot]`。出现 `3.1 hybrid ready` 表示已通过兼容性检查并完成初始化。
+若看不到效果，可在 `mods/ViceHook.log` 搜索 `[FocusLoot]`。出现 `3.1.1 hybrid ready` 表示已通过兼容性检查并完成初始化。
 
 ## 从源码构建
 
@@ -83,6 +84,6 @@ python tools/check.py --sdk ./SDK --loader "path/to/mods/ViceHook.dll"
 ## 第三方组件
 
 - [ViceHook](https://github.com/0x000NULL/vicehook) 提供脚本与绘制接口。见 [MIT 许可](licenses/ViceHook.txt) 和 [第三方声明](licenses/ViceHook-NOTICE.md)。
-- [Kerosene 扩展接口](https://github.com/ACDevkit/Kerosene/blob/v0.13.5-alpha/docs/ADDONS.md) 提供游戏内菜单和选项保存。源码包含 [0.13.5-alpha 版头文件](https://github.com/blakceyes/FocusLoot/blob/v3.1.0/src/kerosene/kerosene_addon.h)，见 [MIT 许可](licenses/Kerosene.txt)。
+- [Kerosene 扩展接口](https://github.com/ACDevkit/Kerosene/blob/v0.13.5-alpha/docs/ADDONS.md) 提供游戏内菜单和选项保存。源码包含 [0.13.5-alpha 版头文件](https://github.com/blakceyes/FocusLoot/blob/v3.1.1/src/kerosene/kerosene_addon.h)，见 [MIT 许可](licenses/Kerosene.txt)。
 
 下载包仅包含 FocusLoot 插件、配置模板、说明和第三方声明。请另行安装游戏和 ViceHook。是否安装 Kerosene 可自行选择。
