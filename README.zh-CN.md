@@ -1,0 +1,121 @@
+<div align="center">
+
+# FocusLoot · GTA VI 专注拾取
+
+**GTA VI 单机故事模式专注拾取增强插件：隔墙标记与原生轮廓增强。**
+
+[![Release](https://img.shields.io/github/v/release/blakceyes/FocusLoot?style=flat-square&color=2ea44f)](https://github.com/blakceyes/FocusLoot/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4?style=flat-square)](#环境要求)
+[![Target](https://img.shields.io/badge/target-VODKA%20%C2%B7%20Xbox%201.0.2.1-555555?style=flat-square)](#环境要求)
+[![Kerosene](https://img.shields.io/badge/Kerosene-Addon%20ABI%201.1-7952b3?style=flat-square)](#游戏内操作)
+
+[English](README.md) · **简体中文**
+
+[下载 v3.1.1](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.1/FocusLoot-v3.1.1-win64.zip) · [版本说明与 SHA-256 校验](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.1)
+
+</div>
+
+---
+
+FocusLoot 是一款基于 ViceHook 的原生 C++ 插件（`.asi`），适用于 **GTA VI 单机故事模式**。开启原版专注模式后，插件会增强被遮挡的原生轮廓，并为游戏已识别的现金、保险箱、药物和重要物品添加彩色隔墙屏幕标记；退出专注后，标记自动消失。
+
+## 主要特性
+
+- **不扫描场景物体池** — 直接挂钩原版专注高亮提交事件，低开销且贴合原生识别机制。
+- **隔墙屏幕标记** — 支持四角框或菱形标记，可调显示范围（`5–120 米`）、不透明度、显示上限（`1–16`）与整数米数距离。
+- **选择性原生轮廓增强** — 仅增强被完全遮挡的原版轮廓（`0–100%`）；设为 `0` 可仅看屏幕标记。
+- **中英双语菜单** — 默认自动跟随 Kerosene 语言（简体中文显示中文，其余语言默认显示英文），也可通过 **Language / 语言** 随时手动切换。
+- **安全版本校验** — 启动时自动核对游戏版本与 24 处原生专注函数指纹，不匹配时自动保留原版渲染。
+- **独立运行或集成菜单** — 仅安装 ViceHook 即可通过 `FocusLoot.ini` 独立运行；配合 Kerosene 可在游戏内实时调整所有选项。
+
+## 环境要求
+
+| 组件 | 版本要求 | 是否必需 |
+| --- | --- | --- |
+| 游戏版本 | VODKA Windows x64 移植版（Xbox Series `1.0.2.1`） | 必需 |
+| [ViceHook](https://github.com/0x000NULL/vicehook/releases) | `0.14.2` 或更新版本（已验证至 `0.20.0`） | 必需 |
+| [Kerosene](https://github.com/ACDevkit/Kerosene/releases) | `0.13.5-alpha` 或更新版本（已验证至 `0.14.0-alpha`） | 可选（游戏内菜单） |
+
+> 其他游戏版本未经验证。若兼容性检查失败，插件会在日志中记录提示并保持原版专注显示。
+
+## 安装
+
+1. 前往 [最新发布页](https://github.com/blakceyes/FocusLoot/releases/latest) 下载 [`FocusLoot-v3.1.1-win64.zip`](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.1/FocusLoot-v3.1.1-win64.zip)。
+2. 解压后将 **`FocusLoot.asi`** 放入 VODKA 的 `mods` 目录，与 `ViceHook.dll` 放在一起。
+   - **升级安装：** 直接覆盖旧的 `FocusLoot.asi`，保留已有的 `FocusLoot.ini` 与 Kerosene 配置，v3.1.0 保存的菜单选项会自动继承。
+   - **无 Kerosene 自定义默认项（可选）：** 将压缩包内的 `FocusLoot.example.ini` 复制到 `mods` 目录并重命名为 `FocusLoot.ini`。
+3. 启动游戏并进入专注模式。
+   - 若游戏已在运行，可先退出专注、等待高亮完全消失后按 **Insert** 重载全部 ViceHook 插件。
+
+卸载时，关闭游戏并移走 `mods` 目录下的 `FocusLoot.asi` 即可。
+
+## 游戏内操作
+
+| 操作 | 说明 |
+| --- | --- |
+| **F4 → 扩展 → FocusLoot · 专注拾取** | 打开 Kerosene 插件设置页 |
+| **End** | 临时切回原版视角，再按一次恢复增强（临时状态不保存） |
+
+- **找不到插件页面？** 请在 Kerosene 中打开 **设置 → 高级 → 扩展设置**，确认扩展总开关和 FocusLoot 开关均已开启。
+- **单看标记或单看轮廓：** 将 **原生轮廓强度** 设为 `0%` 可只看隔墙标记；关闭 **屏幕标记** 可只看原生增强轮廓。开启 Kerosene 的 **纯净模式** 时也会自动隐藏屏幕标记。
+
+### 标记颜色说明
+
+| 标记颜色 | 对应物品 | 配置键名 |
+| --- | --- | --- |
+| 浅绿 | 现金、密码 | `Cash` |
+| 紫色 | 药物 | `Drugs` |
+| 金色 | 保险箱、锁箱 | `Safes` |
+| 天蓝 | 线索、收藏品、宝藏、珠宝及其他重要物品 | `Important` |
+
+## 配置项
+
+未安装 Kerosene 时，插件会读取 `mods/FocusLoot.ini`（参考模板 [`FocusLoot.example.ini`](FocusLoot.example.ini)）。开关项统一使用 `1`（开启）或 `0`（关闭）。
+
+| 设置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `Language` | `0` | `0` 自动跟随 Kerosene（非简体中文显示英文），`1` 英文，`2` 简体中文 |
+| `Enabled` | `1` | 启用 FocusLoot 增强 |
+| `NativeStrength` | `50` | 原生轮廓强度（`0–100`%） |
+| `HudMarkers` | `1` | 显示隔墙屏幕标记 |
+| `RadiusMeters` | `60` | 屏幕标记显示范围（`5–120` 米） |
+| `HudLimit` | `12` | 同时显示的标记上限（`1–16`，附近优先） |
+| `HudOpacity` | `90` | 标记不透明度（`10–100`%） |
+| `HudDiamond` | `0` | 标记形状：`0` 四角框，`1` 菱形 |
+| `HudDistance` | `0` | 在标记下方显示整数米数 |
+| `Cash` | `1` | 显示现金与密码 |
+| `Drugs` | `1` | 显示药物 |
+| `Safes` | `1` | 显示保险箱与锁箱 |
+| `Important` | `1` | 显示线索、收藏品、宝藏与珠宝 |
+
+在 Kerosene 中开启 **保存扩展值** 后，菜单修改会写入 `mods/Kerosene/addons/local.focusloot/values.ini`，加载时优先于 `FocusLoot.ini`。
+
+## 识别范围与限制
+
+- **显示范围不扩大原版探测距离。** `RadiusMeters` 仅限制屏幕标记的显示半径，调至 `120 米` 也无法超出游戏原生专注的识别范围；镜头外或坐标无效的物品不会绘制。
+- **物品分类边界。** 药物按原版高亮类型和模型哈希判定，无法确认每件物品能否出售；部分保险箱沿用游戏的现金高亮组，会显示为浅绿。
+- **标记过期与绘制预算。** 收到原版清除信号后标记立即移除，游戏停止更新高亮后约 240 毫秒自动过期；若游戏继续高亮已搜空的保险箱，标记仍可能保留。每帧最多投影 24 个目标、绘制 16 个标记，密集区域的距离文字可能存在重叠。
+- **排障方式。** 在 `mods/ViceHook.log` 中搜索 `[FocusLoot]`，看到 `3.1.1 hybrid ready` 即表示已通过兼容性检查并完成初始化。
+
+## 从源码构建
+
+需要 **PowerShell 7.2+**、64 位 **MinGW-w64**（已验证 GCC 8.1.0 POSIX / SEH，需在 `PATH` 中）以及 **ViceHook 0.14.2 SDK**（放在仓库根目录 `SDK/`，或通过 `-ViceHookSdk` / `VICEHOOK_SDK` 指定）。构建过程无需游戏文件。
+
+```powershell
+pwsh -NoProfile -File ./build.ps1
+```
+
+脚本会先编译并运行全部四组离线测试（`test`、`routing_test`、`hud_test`、`menu_test`），全部通过后生成 `build/FocusLoot.asi`。
+
+可选的 Python 3 静态检查工具用于核对二进制依赖、ViceHook 导出、原生函数 ID 与 Kerosene 扩展清单（如需验证本地游戏镜像，可追加一个或多个 `--image` 参数）：
+
+```powershell
+python tools/check.py --sdk ./SDK --loader "path/to/mods/ViceHook.dll"
+```
+
+## 第三方组件与许可
+
+- **[ViceHook](https://github.com/0x000NULL/vicehook)** — 提供脚本运行与 HUD 绘制接口（[MIT 许可](licenses/ViceHook.txt)、[第三方声明](licenses/ViceHook-NOTICE.md)）。
+- **[Kerosene 扩展接口](https://github.com/ACDevkit/Kerosene/blob/v0.13.5-alpha/docs/ADDONS.md)** — 提供游戏内菜单与选项持久化；源码包含 `0.13.5-alpha` 头文件 [`kerosene_addon.h`](src/kerosene/kerosene_addon.h)（[MIT 许可](licenses/Kerosene.txt)）。
+
+发布压缩包仅包含 FocusLoot 插件、配置模板、说明文档和第三方声明，请另行安装游戏、ViceHook 及可选的 Kerosene。
