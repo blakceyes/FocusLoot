@@ -11,7 +11,7 @@
 
 **简体中文** · [English](README.en.md)
 
-[下载 v3.1.2](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.2/FocusLoot-v3.1.2-win64.zip) · [版本说明与 SHA-256 校验](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.2)
+[下载 v3.1.3-test](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3-test/FocusLoot-v3.1.3-test-win64.zip) · [版本说明与 SHA-256 校验](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.3-test)
 
 </div>
 
@@ -21,20 +21,19 @@ FocusLoot 是一款基于 ViceHook 的原生 C++ 插件（`.asi`），适用于 
 
 ## 主要特性
 
-- **不扫描场景物体池** — 直接挂钩原版专注高亮提交事件，低开销且贴合原生识别机制。
-- **隔墙屏幕标记** — 支持四角框或菱形标记，可调显示范围（`5–1000 米`）、不透明度、显示上限（`1–16`）与整数米数距离。
+- **短距隔墙补查 + 原生高亮挂钩** — 专注模式下主动补查玩家 20 米内已加载物体，即使目标被墙体完全遮挡、游戏未提交原生高亮也能显示标记；并与原生高亮自动去重（可在 `FocusLoot.ini` 中将 `WallQuery=0` 关闭）。
+- **隔墙屏幕标记** — 支持四角框或菱形标记，可调显示范围（`5–1000 米`；20 米以上仅使用原生高亮）、不透明度、显示上限（`1–16`）与整数米数距离。
 - **选择性原生轮廓增强** — 仅增强被完全遮挡的原版轮廓（`0–100%`）；设为 `0` 可仅看屏幕标记。
 - **中英双语菜单** — 默认自动跟随 Kerosene 语言（简体中文显示中文，其余语言默认显示英文），也可通过 **Language / 语言** 随时手动切换。
-- **安全版本校验** — 启动时自动核对游戏版本与 24 处原生专注函数指纹，不匹配时自动保留原版渲染。
+- **安全版本校验** — 启动时自动核对游戏版本与 27 处原生专注函数指纹（含 3 处可选隔墙查询校验），不匹配时自动保留原版渲染或自动退回纯原生高亮模式。
 - **独立运行或集成菜单** — 仅安装 ViceHook 即可通过 `FocusLoot.ini` 独立运行；配合 Kerosene 可在游戏内实时调整标记和轮廓。
 
-### 3.1.2 更新
+### 3.1.3-test 更新
 
-- 菜单和 INI 的显示范围可设为 5–1000 米，默认仍为 60 米，保留已有设置。物品识别仍由原版专注控制。
-- 物品密集时优先保留可见标记，轮流检查其他候选物品，避免低帧率下屏外物品长期占满 24 个投影名额。
-- 距离数字变化时才重新生成文字。按 **End** 临时切回原版时，暂停查询玩家和专注状态。
-- ViceHook 0.20.0 及以上版本会收到 **End** 键使用声明，便于在日志中查看快捷键冲突。其他插件仍可使用该键。
-- ViceHook 0.21.0 及以上版本可选用缓存图层。缓存建立后，每个标记的图形只需提交一次。ViceHook 仍需处理线条，尚未实测帧率收益。
+- **修复完全遮挡时无法隔墙显示标记的问题**：新增 `WallQuery`（默认 `1`），开启专注模式时每 `150 ms` 查询玩家周围 `20 m` 内最多 `512` 个已加载物体，补查无原生高亮提交的战利品（现金、药物、已确认保险箱/锁箱、珠宝、收藏品）。
+- **自动去重与拾取清除**：补查结果与原生高亮自动去重；每次快照刷新自动清除已拾取或已卸载的物品。
+- **安全降级**：启动时新增 3 处短距查询函数指纹校验（共 27 处）；若可选查询校验未通过，自动回退为纯原生高亮模式。
+- **新增 7 组离线测试**：增加 `wall_test` 覆盖首次无高亮隔墙显示、去重、视角切换与拾取清除。
 
 ## 环境要求
 
@@ -80,7 +79,7 @@ FocusLoot 是一款基于 ViceHook 的原生 C++ 插件（`.asi`），适用于 
 
 ### 第二步：安装 FocusLoot 模组
 
-1. 前往 [FocusLoot 最新发布页](https://github.com/blakceyes/FocusLoot/releases/latest) 下载 [`FocusLoot-v3.1.2-win64.zip`](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.2/FocusLoot-v3.1.2-win64.zip)。
+1. 前往 [FocusLoot 最新发布页](https://github.com/blakceyes/FocusLoot/releases/latest) 下载 [`FocusLoot-v3.1.3-test-win64.zip`](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3-test/FocusLoot-v3.1.3-test-win64.zip)。
 2. 解压后将 **`FocusLoot.asi`** 放入游戏兼容层的 `mods` 目录，与 `ViceHook.dll` 放在同一级。
    - **升级安装：** 直接覆盖旧的 `FocusLoot.asi`，保留已有的 `FocusLoot.ini` 与 Kerosene 配置，v3.1.x 保存的菜单选项会自动继承。
    - **无 Kerosene 自定义默认项（可选）：** 将压缩包内的 `FocusLoot.example.ini` 复制到 `mods` 目录并重命名为 `FocusLoot.ini`。
@@ -135,6 +134,7 @@ FocusLoot 是一款基于 ViceHook 的原生 C++ 插件（`.asi`），适用于 
 | `Enabled` | `1` | 启用 FocusLoot 增强 |
 | `NativeStrength` | `50` | 原生轮廓强度（`0–100`%） |
 | `HudMarkers` | `1` | 显示隔墙屏幕标记 |
+| `WallQuery` | `1` | 开启专注时主动补查 `20 m` 内已加载战利品（`1` 开启，`0` 仅使用原生高亮提交）；修改后需重载插件 |
 | `HudLayers` | `0` | 实验性图层缓存，需要 ViceHook 0.21.0 或以上版本。在 INI 中修改后重载插件，接口不可用时自动逐线绘制。 |
 | `RadiusMeters` | `60` | 屏幕标记显示范围（`5–1000` 米） |
 | `HudLimit` | `12` | 同时显示的标记上限（`1–16`，附近优先） |
@@ -154,7 +154,7 @@ FocusLoot 是一款基于 ViceHook 的原生 C++ 插件（`.asi`），适用于 
 - **物品分类边界。** 药物按原版高亮类型和模型哈希判定，无法确认每件物品能否出售；部分保险箱沿用游戏的现金高亮组，会显示为浅绿。
 - **标记过期与绘制预算。** 收到原版清除信号后标记立即移除，游戏停止更新高亮后约 240 毫秒自动过期；若游戏继续高亮已搜空的保险箱，标记仍可能保留。每帧最多投影 24 个目标、绘制 16 个标记，密集区域的距离文字可能存在重叠。
 - **常见问题排查：**
-  1. **插件未生效 / 没反应**：查看 `mods/ViceHookLoader.log` 确认 `ViceHook.dll` 已加载；再在 `mods/ViceHook.log` 中搜索 `FocusLoot.asi` 与 `[FocusLoot]`，看到 `3.1.2 hybrid ready` 即表示已通过兼容性检查并完成初始化。
+  1. **插件未生效 / 没反应**：查看 `mods/ViceHookLoader.log` 确认 `ViceHook.dll` 已加载；再在 `mods/ViceHook.log` 中搜索 `FocusLoot.asi` 与 `[FocusLoot]`，看到 `3.1.3-test hybrid ready` 即表示已通过兼容性检查并完成初始化。
   2. **按 F4 没看到菜单**：确认已安装 Kerosene 且未按 **End** 切回原版，并在 **设置 → 高级 → 扩展设置** 中开启 FocusLoot。
   3. **修改 INI 后没变化**：确认已保存文件并在退出专注后按 **Insert** 重载插件；若同时安装了 Kerosene 并开启了 **保存扩展值**，则以 `values.ini` 中的菜单设置为准。
 
@@ -166,7 +166,7 @@ FocusLoot 是一款基于 ViceHook 的原生 C++ 插件（`.asi`），适用于 
 pwsh -NoProfile -File ./build.ps1
 ```
 
-脚本会先编译并运行全部六组离线测试（`test`、`routing_test`、`hud_test`、`menu_test`、`layers_test`、`hotkey_test`），全部通过后生成 `build/FocusLoot.asi`。
+脚本会先编译并运行全部七组离线测试（`test`、`routing_test`、`hud_test`、`menu_test`、`layers_test`、`hotkey_test`、`wall_test`），全部通过后生成 `build/FocusLoot.asi`。
 
 可选的 Python 3 静态检查工具用于核对二进制依赖、ViceHook 导出、原生函数 ID 与 Kerosene 扩展清单（如需验证本地游戏镜像，可追加一个或多个 `--image` 参数）：
 

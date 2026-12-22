@@ -46,11 +46,12 @@ private:
 public:
     // Script fiber only. Keep native cleanup ownership even after End or
     // leaving Focus: the game's matching release may arrive several frames later.
-    void configure(bool active,bool on,bool hud,const Options& cfg) noexcept {
+    bool configure(bool active,bool on,bool hud,const Options& cfg) noexcept {
         AcquireSRWLockExclusive(&ledgerLock);
-        if (focus.load()!=active || enabled.load()!=on || hud!=overlay ||
+        const bool changed=focus.load()!=active || enabled.load()!=on || hud!=overlay ||
             cfg.cash!=options.cash || cfg.drugs!=options.drugs ||
-            cfg.important!=options.important || cfg.boxes!=options.boxes) {
+            cfg.important!=options.important || cfg.boxes!=options.boxes;
+        if (changed) {
             ++revision;
             markers.reset();
             updateTracking();
@@ -60,6 +61,7 @@ public:
         enabled.store(on);
         focus.store(active);
         ReleaseSRWLockExclusive(&ledgerLock);
+        return changed;
     }
     void snapshot(Frame& frame,uint64_t now) noexcept {
         AcquireSRWLockExclusive(&ledgerLock);

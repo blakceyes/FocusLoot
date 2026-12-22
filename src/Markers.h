@@ -18,15 +18,18 @@ inline bool validWorld(Vector3 p) {
 // No entity handles in a frame. Slot + generation identify a continuous
 // stream of submissions and keep screen history separate across reuses.
 constexpr unsigned buckets=16, ways=8, capacity=buckets*ways;
+constexpr unsigned wallCapacity=64, frameCapacity=capacity+wallCapacity;
 constexpr uint64_t lifetimeMs=240;
 struct Marker {
     Vector3 position{};
     Target target=Target::None;
     unsigned slot=0;
     uint64_t generation=0;
+    uintptr_t identity=0; // comparison only, never converted back to a pointer
+    uint32_t serial=0;
 };
 struct Frame {
-    std::array<Marker,capacity> points{};
+    std::array<Marker,frameCapacity> points{};
     unsigned count=0;
 };
 struct Markers {
@@ -75,7 +78,7 @@ struct Markers {
         if (!free) return false;
         if (!free->address) ++count;
         const unsigned slot=unsigned(free-entries.data());
-        *free={address,serial,now,{p,target,slot,++generation}};
+        *free={address,serial,now,{p,target,slot,++generation,address,serial}};
         return true;
     }
     void snapshot(Frame& frame,uint64_t now) noexcept {

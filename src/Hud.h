@@ -33,8 +33,8 @@ struct Hud {
         float distance,score;
     };
     Frame frame{};
-    std::array<History,capacity> history{};
-    std::array<Ranked,capacity> ranked{};
+    std::array<History,frameCapacity> history{};
+    std::array<Ranked,frameCapacity> ranked{};
     float aspect=16.f/9;
     uint64_t nextAspect=0,round=0;
 

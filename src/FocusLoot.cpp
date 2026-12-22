@@ -11,8 +11,9 @@
 #include "Menu.h"
 #include "Hotkey.h"
 #include "Layers.h"
+#include "WallQuery.h"
 
-KEROSENE_ADDON_MANIFEST("local.focusloot", "FocusLoot · 专注拾取", "3.1.2", 1);
+KEROSENE_ADDON_MANIFEST("local.focusloot", "FocusLoot · 专注拾取", "3.1.3-test", 1);
 
 namespace nativefocus {
 using ResolvePed = void* (*)(const Entity*);
@@ -24,6 +25,8 @@ void* trampoline{};
 Router router;
 Menu menu;
 Hud hud;
+WallQuery wall;
+bool useWallQuery=false;
 Hotkey hotkey;
 std::atomic<bool> togglePending{};
 constexpr uint64_t playerId=0x6471F11FF69D8A77ull,playerCoords=0x6C660BB25792A0F9ull;
@@ -48,6 +51,14 @@ struct Display {
 DrawCounts totals{};
 void report(const char* reason) {
     router.stats.report(reason,router.enabled.load(),logLine);
+    auto& w=wall.stats;
+    if (w.queries || w.added) {
+        char line[180];
+        std::snprintf(line,sizeof(line),"[FocusLoot] wall %s queries=%u objects=%u matched=%u added=%u full=%u",
+                      reason,w.queries,w.objects,w.matched,w.added,w.full);
+        logLine(line);
+        w={};
+    }
     if (totals.inRange) {
         char line[180];
         std::snprintf(line,sizeof(line),"[FocusLoot] HUD %s inRange=%u projected=%u drawn=%u",
@@ -57,8 +68,8 @@ void report(const char* reason) {
     }
 }
 uint64_t modelOf(const void* object) noexcept {
-    // Same bounded key lookup as GET_ENTITY_MODEL. Called only for a live
-    // highlighted object in this invocation; do not retain engine pointers.
+    // Same bounded key lookup as GET_ENTITY_MODEL. Only for live objects
+    // within a submission or a synchronous spatial query.
     auto* inst=field<const unsigned char*>(object,0x20);
     if (!inst) return 0;
     const auto slot=field<uint32_t>(inst,0x5c)&0x3fffffu;
@@ -66,6 +77,25 @@ uint64_t modelOf(const void* object) noexcept {
     auto* record=reinterpret_cast<ModelInfo>(image+0x4e929d0)(slot);
     return record ? field<uint64_t>(record,0x60) : 0;
 }
+
+struct FocusWorld {
+    int collect(const Vector3* center,float radius,void** objects,int capacity) const {
+        // Same object-only query and mask as the game's call at +0x302c824.
+        using Collect=void (*)(const Vector3*,float,int*,int,void**,int);
+        if (!field<const void*>(image,0xab56e38) || !field<const void*>(image,0xab7f650)) return 0;
+        int n=0;
+        reinterpret_cast<Collect>(image+objectsRva)(center,radius,&n,capacity,objects,0x10);
+        return n;
+    }
+    uint8_t type(const void* obj) const { return field<uint8_t>(obj,0x30); }
+    Vector3 position(const void* obj) const { return field<LocalPosition>(obj,0x70).world(); }
+    uint32_t serial(const void* obj) const { return field<uint32_t>(obj,0x9c); }
+    uint64_t model(const void* obj) const { return modelOf(obj); }
+    uint8_t classify(const void* obj) const {
+        using Classify=uint8_t (*)(const void*);
+        return reinterpret_cast<Classify>(image+lootClassRva)(obj);
+    }
+} focusWorld;
 
 __attribute__((noinline)) void onSubmit(void* manager,void* object,const void* raw) noexcept {
     const auto pc=reinterpret_cast<uintptr_t>(__builtin_return_address(0));
@@ -132,6 +162,7 @@ Defaults readSettings() {
     config.limit=setting(L"HudLimit",12);
     config.distance=setting(L"HudDistance",0);
     config.layers=setting(L"HudLayers",0)!=0;
+    config.wallQuery=setting(L"WallQuery")!=0;
     config.diamond=setting(L"HudDiamond",0);
     config.opacity=setting(L"HudOpacity",90);
     config.language=setting(L"Language",Automatic);
@@ -145,10 +176,20 @@ bool validate() {
     if (!image || image!=getGameBase() || bytes<0xab56e38+sizeof(void*)) return false;
     const void* player=nullptr;
     if (!memRead(image+0xab56e38,&player,sizeof(player))) return false;
+    const void* registry=nullptr;
+    if (useWallQuery && (bytes<0xab7f650+sizeof(registry) ||
+        !memRead(image+0xab7f650,&registry,sizeof(registry)))) useWallQuery=false;
     unsigned char scratch[1152]{};
-    for (auto c:checks) {
+    for (unsigned i=0;i<std::size(checks);++i) {
+        const auto c=checks[i];
+        if (i>=firstWallCheck && !useWallQuery) break;
         if (c.length>sizeof(scratch) || c.rva+c.length>bytes ||
             !memRead(image+c.rva,scratch,c.length) || fingerprint(scratch,c.length)!=c.hash) {
+            if (i>=firstWallCheck) {
+                useWallQuery=false;
+                logLine("[FocusLoot] Wall query mismatch. Using native highlights only.");
+                break;
+            }
             char line[120];
             std::snprintf(line,sizeof(line),"[FocusLoot] Unrecognised native Focus routine at +%x",c.rva);
             logLine(line);
@@ -182,6 +223,7 @@ void loadExtras(bool useLayers) {
 }
 bool start() {
     const auto settings=readSettings();
+    useWallQuery=settings.wallQuery;
     menu.standalone(settings,GetModuleHandleW(L"Kerosene.asi")!=nullptr);
     if (!validate()) {logLine("[FocusLoot] native build mismatch. Original rendering retained.");return false;}
     const int id=hookInstall(self,image+submitRva,reinterpret_cast<void*>(&onSubmit),
@@ -197,9 +239,9 @@ bool start() {
     menu.ready=true;
     char line[220]{};
     std::snprintf(line,sizeof(line),
-        "[FocusLoot] 3.1.2 hybrid ready. %s. End toggles. No scans. HUD lifetime=%llu ms.",
+        "[FocusLoot] 3.1.3-test hybrid ready. %s. End toggles. WallQuery=%d. Native HUD lifetime=%llu ms.",
         menu.mode==Menu::Mode::Standalone?"ViceHook standalone":"Kerosene addon",
-        static_cast<unsigned long long>(lifetimeMs));
+        int(useWallQuery),static_cast<unsigned long long>(lifetimeMs));
     logLine(line);
     return true;
 }
@@ -220,14 +262,17 @@ void script() {
         const bool active=on && inFocus(player);
         const bool overlay=on && menu.assist && !menu.clean;
         menu.active=active;
-        router.configure(active,on,overlay,menu.options());
+        const auto options=menu.options();
+        if (router.configure(active,on,overlay,options)) wall.reset();
         const auto now=GetTickCount64();
         DrawCounts counts{};
         if (active && overlay) {
             router.snapshot(hud.frame,now);
-            if (hud.frame.count) {
+            if (hud.frame.count || useWallQuery) {
                 const auto pos=vh::invoke<Vector3>(playerCoords,player,FALSE);
-                counts=hud.render(display,menu.appearance(),pos,now);
+                const auto appearance=menu.appearance();
+                if (useWallQuery) wall.append(focusWorld,hud.frame,now,pos,appearance.radius,options);
+                counts=hud.render(display,appearance,pos,now);
                 totals.inRange+=counts.inRange;
                 totals.projected+=counts.projected;
                 totals.drawn+=counts.drawn;

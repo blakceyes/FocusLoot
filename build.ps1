@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Path $out -Force | Out-Null
 $flags = @('-std=c++17','-O2','-static','-Wall','-Wextra','-Werror','-Wno-class-memaccess',
     '-finput-charset=UTF-8','-fexec-charset=UTF-8','-DNDEBUG','-s','-Wl,--no-insert-timestamp',
     '-I',$inc,'-I',$src)
-foreach ($suite in 'test','routing_test','hud_test','menu_test','layers_test','hotkey_test') {
+foreach ($suite in 'test','routing_test','hud_test','menu_test','layers_test','hotkey_test','wall_test') {
     g++.exe @flags "$PSScriptRoot\tests\$suite.cpp" -o "$out\$suite.exe"
     if ($LASTEXITCODE) { throw "Compilation failed for $suite" }
     & "$out\$suite.exe"

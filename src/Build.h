@@ -32,8 +32,15 @@ constexpr Check checks[]={
     {0x28070c0,226,0xfab86f8a},
     {0x28071b0,23,0x317c602f},
     {0x51d0d80,65,0x14c658da},
-    {0x4372d0,361,0xb0af7678}
+    {0x4372d0,361,0xb0af7678},
+    // Optional short-range HUD query, result collector and Focus loot class.
+    {0x2672220,168,0x721f8db4},
+    {0x55b0830,38,0x2dbe2ba7},
+    {0x51d0bc0,445,0x1938adff}
 };
+constexpr unsigned firstWallCheck=sizeof(checks)/sizeof(Check)-3;
+constexpr auto objectsRva=checks[firstWallCheck].rva;
+constexpr auto lootClassRva=checks[firstWallCheck+2].rva;
 inline uint32_t fingerprint(const unsigned char* data,size_t size) {
     uint32_t f=2166136261u;
     for (size_t i=0;i<size;++i) f=(f^data[i])*16777619u;

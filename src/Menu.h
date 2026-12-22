@@ -11,6 +11,7 @@ struct Defaults {
     int language=Automatic;
     bool hostChinese=false;
     bool layers=false;
+    bool wallQuery=true;
 };
 struct Menu {
     using Value=std::atomic<int32_t>;
@@ -37,8 +38,8 @@ struct Menu {
         {"原生轮廓强度","Outline strength","只增强被完全遮挡的原版轮廓。设为零可单用屏幕标记。",
          "Boost fully obscured outlines. Set to zero to use only HUD markers."},
         {"厚墙辅助","Through-wall markers","",""},
-        {"屏幕标记","HUD markers","隔墙标出原版已识别的物品，关闭可单看原生轮廓。",
-         "Mark detected items through walls. Turn this off to show only the game's outlines."},
+        {"屏幕标记","HUD markers","隔墙标出物品，关闭后只增强原生轮廓并停止近距离查询。",
+         "Mark items through walls. Turn off to stop local queries and show only outlines."},
         {"显示范围","Display range","只限制屏幕标记，无法扩大原版识别范围。",
          "Limit how far away markers appear. This does not extend the game's detection range."},
         {"标记形状","Marker shape","标记固定在物品位置，不会为避免重叠而移动。",

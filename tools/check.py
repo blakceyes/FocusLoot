@@ -109,6 +109,8 @@ def constants():
             and len({r for r, _, _ in checks}) == len(checks) and checks[0][0] == submit,
             "incomplete or duplicate Build.h checks")
     require((0x4DC3790, 36, 0xB8882DA0) in checks, "missing position layout check")
+    require(checks[-3:] == [(0x2672220, 168, 0x721F8DB4), (0x55B0830, 38, 0x2DBE2BA7),
+                            (0x51D0BC0, 445, 0x1938ADFF)], "missing wall query checks")
     switch = extract(r"\bsourceOf\(.*?switch\s*\(.*?\)\s*\{(.*?)default:", highlight)
     sites = {}
     for labels, kind in re.findall(r"((?:\s*case\s+0x\w+:\s*)+)return Source::(\w+);", switch):
@@ -166,7 +168,7 @@ def verify_plugin(plugin, loader, checks, sdk_path):
     require(not missing, f"missing installed ViceHook exports: {sorted(missing)}")
     require(plugin.exports() == ADDON_EXPORTS, f"unexpected addon exports: {plugin.exports()}")
     manifest = struct.pack("<4I65s97s33sx", 0x314D414B, 212, 1, 1, b"local.focusloot",
-                           "FocusLoot · 专注拾取".encode(), b"3.1.2")
+                           "FocusLoot · 专注拾取".encode(), b"3.1.3-test")
     require(manifest in plugin.data, "missing or stale Kerosene addon manifest")
     # Older builds could resolve world and HUD functions by name at runtime.
     for name in ("worldGetAll", "mapMarkerAdd", "mapMarkerRemove", "getTextWidth",

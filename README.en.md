@@ -11,7 +11,7 @@
 
 [简体中文](README.md) · **English**
 
-[Download v3.1.2](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.2/FocusLoot-v3.1.2-win64.zip) · [Release Notes & SHA-256](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.2)
+[Download v3.1.3-test](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3-test/FocusLoot-v3.1.3-test-win64.zip) · [Release Notes & SHA-256](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.3-test)
 
 </div>
 
@@ -21,20 +21,19 @@ FocusLoot is a native C++ ViceHook plugin (`.asi`) for **GTA VI Story Mode**. Wh
 
 ## Features
 
-- **Zero world scanning** — Hooks Focus Mode's native highlight submissions directly instead of scanning entity pools.
-- **Through-wall HUD markers** — Corner brackets or diamond markers with configurable range (`5–1000 m`), opacity, draw limit (`1–16`), and optional distance labels.
+- **Short-range through-wall query + native highlight hook** — Queries loaded objects within `20 m` during Focus Mode so fully occluded loot appears even when the game omits a native highlight, deduplicated against native submissions (`WallQuery=0` in `FocusLoot.ini` disables it).
+- **Through-wall HUD markers** — Corner brackets or diamond markers with configurable range (`5–1000 m`; beyond `20 m` uses native highlights only), opacity, draw limit (`1–16`), and optional distance labels.
 - **Selective outline boost** — Enhances fully obscured native outlines (`0–100%`), or set to `0` for HUD markers only.
 - **Bilingual Kerosene menu** — Automatically follows Kerosene's language (`zh-CN` shows Simplified Chinese; all other languages default to English), with instant manual switching via **Language / 语言**.
-- **Safe version validation** — Checks game build ID and 24 native routine fingerprints on startup; falls back to vanilla rendering if mismatched.
+- **Safe version validation** — Checks game build ID and 27 native routine fingerprints on startup (including 3 optional wall-query checks); falls back cleanly if mismatched.
 - **Standalone or hosted** — Works out of the box with ViceHook alone via `FocusLoot.ini`, or with Kerosene for live in-game controls.
 
-### New in 3.1.2
+### New in 3.1.3-test
 
-- The menu and INI now accept a display range of 5–1000 m. The default stays at 60 m. Saved settings carry over. Native Focus still controls detection.
-- Crowded scenes now keep visible markers in the projection queue and rotate other candidates. Off-screen objects can no longer monopolize all 24 slots at low frame rates.
-- Distance labels reuse their text until the displayed number changes. **End** pauses player and Focus checks while the original view is active.
-- On ViceHook 0.20.0+, FocusLoot declares **End** so ViceHook can log conflicting key assignments. The key remains shared.
-- On ViceHook 0.21.0+, optional cached layers can submit each marker shape in one call after warm-up. ViceHook still processes the lines. Frame-rate gains have not been measured in game.
+- **Fixed fully occluded loot not showing through walls**: Added `WallQuery` (default `1`), polling up to `512` loaded objects within `20 m` every `150 ms` during Focus Mode to catch cash, drugs, confirmed safes/lockboxes, jewelry, and collectibles with no native highlight submission.
+- **Deduplication & pickup clearing**: Wall-query markers deduplicate against native highlights, and each snapshot clears picked-up or unloaded objects.
+- **Graceful fallback**: Added 3 optional native fingerprints (27 total); if unavailable, FocusLoot automatically falls back to native-highlight-only mode.
+- **7 offline test suites**: Added `wall_test` covering first-seen occluded markers, deduplication, view switching, and pickup removal.
 
 ## Requirements
 
@@ -75,7 +74,7 @@ Extract and run **`install.bat`** to install both `ViceHook.dll` and Kerosene in
 
 ### Step 2: Install FocusLoot
 
-1. Download [`FocusLoot-v3.1.2-win64.zip`](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.2/FocusLoot-v3.1.2-win64.zip) from the [latest release](https://github.com/blakceyes/FocusLoot/releases/latest).
+1. Download [`FocusLoot-v3.1.3-test-win64.zip`](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3-test/FocusLoot-v3.1.3-test-win64.zip) from the [latest release](https://github.com/blakceyes/FocusLoot/releases/latest).
 2. Extract **`FocusLoot.asi`** into VODKA's `mods` directory next to `ViceHook.dll`.
    - **Upgrading:** Replace `FocusLoot.asi` and keep your existing `FocusLoot.ini` and Kerosene settings. All v3.1.x saved menu values carry over automatically.
    - **Standalone defaults (optional):** Copy `FocusLoot.example.ini` into `mods` as `FocusLoot.ini` if you want to customize defaults without Kerosene.
@@ -114,6 +113,7 @@ Without Kerosene, FocusLoot runs standalone using `mods/FocusLoot.ini` (see [`Fo
 | `Enabled` | `1` | Enable FocusLoot enhancements |
 | `NativeStrength` | `50` | Obscured native outline boost (`0–100`%) |
 | `HudMarkers` | `1` | Draw through-wall HUD markers |
+| `WallQuery` | `1` | Query loaded loot within `20 m` during Focus Mode (`1` on, `0` native highlights only); reload after changing |
 | `HudLayers` | `0` | Experimental cached shapes on ViceHook 0.21.0+. Set in the INI and reload. Falls back to direct drawing if unavailable. |
 | `RadiusMeters` | `60` | Marker display distance (`5–1000` m) |
 | `HudLimit` | `12` | Max simultaneous markers (`1–16`, closest prioritized) |
@@ -132,7 +132,7 @@ When Kerosene's **Save addon values** option is enabled, menu choices are persis
 - **Focus decides which items are available.** `RadiusMeters` filters markers by their distance from the player. Even at `1000 m`, markers require a native highlight and a valid position in the camera view.
 - **Category edge cases.** Drugs are classified by native highlight type and model hash, so sellability cannot be verified per item. Some safes use the game's cash highlight group and appear in mint green.
 - **Marker expiry & budget.** Markers clear on the game's clear signal or expire ~240 ms after updates stop. Empty safes may remain marked if the game continues highlighting them. Up to 24 targets are projected and up to 16 markers are drawn per frame; distance labels may overlap in dense clusters.
-- **Troubleshooting.** Search `mods/ViceHook.log` for `[FocusLoot]`. Seeing `3.1.2 hybrid ready` confirms compatibility checks passed and the plugin initialized cleanly.
+- **Troubleshooting.** Search `mods/ViceHook.log` for `[FocusLoot]`. Seeing `3.1.3-test hybrid ready` confirms compatibility checks passed and the plugin initialized cleanly.
 
 ## Building from Source
 
@@ -142,7 +142,7 @@ Requires **PowerShell 7.2+**, 64-bit **MinGW-w64** (verified with GCC 8.1.0 POSI
 pwsh -NoProfile -File ./build.ps1
 ```
 
-The build script compiles and runs all six offline test suites (`test`, `routing_test`, `hud_test`, `menu_test`, `layers_test`, `hotkey_test`) before producing `build/FocusLoot.asi`.
+The build script compiles and runs all seven offline test suites (`test`, `routing_test`, `hud_test`, `menu_test`, `layers_test`, `hotkey_test`, `wall_test`) before producing `build/FocusLoot.asi`.
 
 You can optionally verify binary imports, ViceHook exports, native IDs, and the Kerosene addon manifest with Python 3 (add one or more `--image` flags to also validate local game binaries):
 
