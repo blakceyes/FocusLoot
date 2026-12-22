@@ -9,8 +9,10 @@
 #include "Build.h"
 #include "Routing.h"
 #include "Menu.h"
+#include "Hotkey.h"
+#include "Layers.h"
 
-KEROSENE_ADDON_MANIFEST("local.focusloot", "FocusLoot · 专注拾取", "3.1.1", 1);
+KEROSENE_ADDON_MANIFEST("local.focusloot", "FocusLoot · 专注拾取", "3.1.2", 1);
 
 namespace nativefocus {
 using ResolvePed = void* (*)(const Entity*);
@@ -22,10 +24,12 @@ void* trampoline{};
 Router router;
 Menu menu;
 Hud hud;
+Hotkey hotkey;
 std::atomic<bool> togglePending{};
 constexpr uint64_t playerId=0x6471F11FF69D8A77ull,playerCoords=0x6C660BB25792A0F9ull;
 constexpr uint64_t toScreen=0x3374F13934AF2850ull,aspectRatio=0xF9F0FE6C20641BA6ull;
 struct Display {
+    Layers layers;
     float aspect() const { return vh::invoke<float>(aspectRatio); }
     bool project(Vector3 p,float& x,float& y) const {
         alignas(16) float u[4]={-1},v[4]={-1};
@@ -86,6 +90,8 @@ void unload() {
     router.focus.store(false);
     router.enabled.store(false);
     keyboardHandlerUnregister(key);
+    hotkey.stop();
+    display.layers.release();
     report("unload");
     // ViceHook owns the detour and removes it before the module is released.
 }
@@ -125,6 +131,7 @@ Defaults readSettings() {
     config.assist=setting(L"HudMarkers");
     config.limit=setting(L"HudLimit",12);
     config.distance=setting(L"HudDistance",0);
+    config.layers=setting(L"HudLayers",0)!=0;
     config.diamond=setting(L"HudDiamond",0);
     config.opacity=setting(L"HudOpacity",90);
     config.language=setting(L"Language",Automatic);
@@ -150,8 +157,32 @@ bool validate() {
     }
     return true;
 }
+// Keep the import table compatible with the 0.14.2 loader.
+template<class Fn>
+void optionalExport(HMODULE dll,const char* name,Fn& fn) {
+    const auto address=GetProcAddress(dll,name);
+    static_assert(sizeof(fn)==sizeof(address));
+    std::memcpy(&fn,&address,sizeof(fn));
+}
+void loadExtras(bool useLayers) {
+    const auto dll=GetModuleHandleW(L"ViceHook.dll");
+    if (!dll) return;
+    optionalExport(dll,"inputClaim",hotkey.claim);
+    optionalExport(dll,"inputRelease",hotkey.release);
+    hotkey.start(self);
+    if (!useLayers) return;
+    auto& layers=display.layers;
+    optionalExport(dll,"layerBegin",layers.begin);
+    optionalExport(dll,"layerEnd",layers.end);
+    optionalExport(dll,"layerDraw",layers.draw);
+    optionalExport(dll,"layerFree",layers.freeLayer);
+    logLine(layers.begin && layers.end && layers.draw && layers.freeLayer
+        ? "[FocusLoot] Cached marker layers requested and supported."
+        : "[FocusLoot] Marker layers unavailable. Using direct lines.");
+}
 bool start() {
-    menu.standalone(readSettings(),GetModuleHandleW(L"Kerosene.asi")!=nullptr);
+    const auto settings=readSettings();
+    menu.standalone(settings,GetModuleHandleW(L"Kerosene.asi")!=nullptr);
     if (!validate()) {logLine("[FocusLoot] native build mismatch. Original rendering retained.");return false;}
     const int id=hookInstall(self,image+submitRva,reinterpret_cast<void*>(&onSubmit),
                              &trampoline,expected,int(sizeof(expected)));
@@ -160,12 +191,13 @@ bool start() {
         logLine("[FocusLoot] native mask hook unavailable. Original rendering retained.");
         return false;
     }
+    loadExtras(settings.layers);
     keyboardHandlerRegister(key);
     unloadHandlerRegister(self,unload);
     menu.ready=true;
     char line[220]{};
     std::snprintf(line,sizeof(line),
-        "[FocusLoot] 3.1.1 hybrid ready. %s. End toggles. No scans. HUD lifetime=%llu ms.",
+        "[FocusLoot] 3.1.2 hybrid ready. %s. End toggles. No scans. HUD lifetime=%llu ms.",
         menu.mode==Menu::Mode::Standalone?"ViceHook standalone":"Kerosene addon",
         static_cast<unsigned long long>(lifetimeMs));
     logLine(line);
@@ -182,10 +214,10 @@ void script() {
             logLine(menu.bypass?"[FocusLoot] Original mode":"[FocusLoot] Hybrid mode");
             showNotification(menu.toggleNotice());
         }
-        const bool running=menu.running() && menu.enabled;
-        alignas(16) const Entity player=running ? vh::invoke<Entity>(playerId) : Entity{};
-        const bool active=running && inFocus(player);
+        // Bypass still runs configure() so delayed releases retain their ledger.
         const bool on=menu.on();
+        alignas(16) const Entity player=on ? vh::invoke<Entity>(playerId) : Entity{};
+        const bool active=on && inFocus(player);
         const bool overlay=on && menu.assist && !menu.clean;
         menu.active=active;
         router.configure(active,on,overlay,menu.options());

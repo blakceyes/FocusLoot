@@ -8,7 +8,7 @@ $inc = Join-Path $ViceHookSdk 'inc'
 $lib = Join-Path $ViceHookSdk 'lib\ViceHook.lib'
 foreach ($file in "$inc\main.h", "$inc\nativecaller.h", "$inc\types.h", $lib) {
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
-        throw "Missing $file. Pass -ViceHookSdk with the path to the ViceHook 0.14.2 SDK directory."
+        throw "Missing $file. Pass -ViceHookSdk with the path to a ViceHook SDK directory (0.14.2 or 0.29.2)."
     }
 }
 $src = Join-Path $PSScriptRoot 'src'
@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Path $out -Force | Out-Null
 $flags = @('-std=c++17','-O2','-static','-Wall','-Wextra','-Werror','-Wno-class-memaccess',
     '-finput-charset=UTF-8','-fexec-charset=UTF-8','-DNDEBUG','-s','-Wl,--no-insert-timestamp',
     '-I',$inc,'-I',$src)
-foreach ($suite in 'test','routing_test','hud_test','menu_test') {
+foreach ($suite in 'test','routing_test','hud_test','menu_test','layers_test','hotkey_test') {
     g++.exe @flags "$PSScriptRoot\tests\$suite.cpp" -o "$out\$suite.exe"
     if ($LASTEXITCODE) { throw "Compilation failed for $suite" }
     & "$out\$suite.exe"

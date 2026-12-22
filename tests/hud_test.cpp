@@ -3,6 +3,7 @@
 #define _WIN32_WINNT 0x0601
 #include "Routing.h"
 #include "Hud.h"
+#include "Layers.h"
 #include <limits>
 #include <cstdlib>
 
@@ -91,6 +92,16 @@ static void routing() {
     CHECK(count()==0);
     send(end,release);
     CHECK(forwarded.through==0);
+    // The script stops polling Focus in bypass. A late release still restores once.
+    router.configure(true,true,true,cfg);
+    send(reg,drug);
+    CHECK(count()==1 && forwarded.through==.5f);
+    router.configure(false,false,false,cfg);
+    CHECK(count()==0);
+    send(end,release);
+    CHECK(forwarded.through==0);
+    send(end,release);
+    CHECK(forwarded.through==-1);
     router.configure(true,true,false,cfg);
     send(reg,drug);
     CHECK(count()==0 && forwarded.through==.5f);
@@ -142,6 +153,7 @@ static void cache() {
     std::puts("PASS bounded cache, per-object renewal, disappearance TTL and new generation after expiry");
 }
 struct Mock {
+    Layers layers;
     float u=.5f,v=.5f,ratio=2.f;
     bool fail=false;
     unsigned lines=0,texts=0,queries=0,probes=0;
@@ -197,6 +209,12 @@ static void drawing() {
     ++point.generation;
     point.position.x=10.4f;
     CHECK(render(100).drawn==1 && !std::strcmp(out.label,"10 m"));
+    cfg.distance=false;
+    point.position.x=12.f;
+    CHECK(render(105).drawn==1 && out.texts==0);
+    cfg.distance=true;
+    CHECK(render(110).drawn==1 && !std::strcmp(out.label,"12 m"));
+    point.position.x=10.4f;
     cfg.radius=10;
     CHECK(render(120).projected==0 && !out.lines && !out.texts);
     point.position.x=10.f;
@@ -217,6 +235,29 @@ static void drawing() {
     CHECK(hud.render(out,cfg,{},1101).projected==0);
     CHECK(color(Target::MoneyOrCode,100)==loot::mint && color(Target::Collection,100)==loot::sky);
     std::puts("PASS screen geometry, aspect cache, fixed anchors, hysteresis, colours, opacity, optional labels and invalid projection");
+}
+static void longRange() {
+    Hud hud;
+    Mock out;
+    Appearance cfg;
+    cfg.radius=1000;
+    cfg.limit=1;
+    cfg.distance=true;
+    const Vector3 player{0,10,1};
+    hud.frame.count=2;
+    hud.frame.points[0]={{1,10,1},Target::Drug,0,1};
+    hud.frame.points[1]={{1000.1f,10,1},Target::Drug,1,2};
+    out.fail=true;
+    const auto first=hud.render(out,cfg,player,0);
+    CHECK(first.inRange==1 && first.projected==1 && !first.drawn);
+
+    // A recent miss at 1 m yields even to a new point at the range limit.
+    hud.frame.points[1].position.x=1000.f;
+    out.fail=false;
+    const auto second=hud.render(out,cfg,player,99);
+    CHECK(second.inRange==2 && second.projected==1 && second.drawn==1);
+    CHECK(out.worldX==1000.f && !std::strcmp(out.label,"1000 m"));
+    CHECK(hud.render(out,cfg,player,100).drawn==1 && out.worldX==1.f);
 }
 static void budget() {
     Hud hud;
@@ -244,4 +285,88 @@ static void budget() {
     CHECK(hud.render(out,cfg,player,170).drawn==1 && out.worldX==.1f);
     std::puts("PASS projection budget, off-screen retry, hard draw limit and rank stability");
 }
-int main() { routing();cache();drawing();budget(); }
+static void cachedGeometry() {
+    Hud hud;
+    Mock out;
+    Appearance cfg;
+    cfg.limit=16;
+    cfg.distance=true;
+    static int recordings=0,draws=0;
+    out.layers.begin=[](int id){ ++recordings; return id?id:1; };
+    out.layers.end=[](){};
+    out.layers.draw=[](int id,float x,float y){
+        CHECK(id==1 && x==.5f && y==.5f);
+        ++draws;
+    };
+    out.layers.freeLayer=[](int id){ CHECK(id==1); };
+    hud.frame.count=16;
+    for (unsigned i=0;i<16;++i)
+        hud.frame.points[i]={{1.f+i,10,1},Target::Drug,i,i+1};
+    CHECK(hud.render(out,cfg,{0,10,1},0).drawn==16);
+    CHECK(recordings==1 && out.lines==8 && draws==16 && out.texts==16);
+    CHECK(closeEnough(out.x0,-.00525f) && closeEnough(out.y0,-.0105f));
+    CHECK(hud.render(out,cfg,{0,10,1},16).drawn==16);
+    CHECK(recordings==1 && out.lines==8 && draws==32 && out.texts==32);
+    cfg.diamond=true;
+    CHECK(hud.render(out,cfg,{0,10,1},32).drawn==16);
+    CHECK(recordings==2 && out.lines==12 && draws==48 && out.texts==48);
+    out.layers.release();
+    std::puts("PASS cached HUD geometry, independent labels and shape changes");
+}
+static void crowded() {
+    struct OnlyFarthest : Mock {
+        unsigned count=0;
+        bool project(Vector3 p,float& x,float& y) {
+            return Mock::project(p,x,y) && p.x==float(count);
+        }
+    };
+    for (unsigned count:{25u,49u,73u,97u,120u}) for (unsigned step:{16u,34u,50u,67u}) {
+        Hud hud;
+        OnlyFarthest out;
+        out.count=count;
+        Appearance cfg;
+        cfg.radius=120;
+        cfg.limit=16;
+        hud.frame.count=count;
+        for (unsigned i=0;i<count;++i)
+            hud.frame.points[i]={{1.f+i,10,1},Target::Drug,i,i+1};
+        bool found=false;
+        for (unsigned tick=0;tick<300;++tick) {
+            const auto result=hud.render(out,cfg,{0,10,1},tick*step);
+            CHECK(result.projected<=maxProjections);
+            if (result.drawn) found=true;
+            if (found || tick>=6) CHECK(result.drawn==1);
+        }
+    }
+    std::puts("PASS crowded HUD: far visible point discovered and continuously reprojected");
+}
+static void cameraTurn() {
+    struct Turn : Mock {
+        bool turned=false;
+        float farthest=0;
+        bool project(Vector3 p,float& x,float& y) {
+            if (!turned && p.x>4 && p.x<91) return false;
+            farthest=std::max(farthest,p.x);
+            return Mock::project(p,x,y);
+        }
+    };
+    for (unsigned change=25;change<50;++change) {
+        Hud hud;
+        Turn out;
+        Appearance cfg;
+        cfg.radius=120;
+        cfg.limit=16;
+        hud.frame.count=120;
+        for (unsigned i=0;i<120;++i)
+            hud.frame.points[i]={{1.f+i,10,1},Target::Drug,i,i+1};
+        for (unsigned tick=0;tick<change+8;++tick) {
+            out.turned=tick>=change;
+            out.farthest=0;
+            const auto result=hud.render(out,cfg,{0,10,1},tick*34);
+            CHECK(result.projected<=maxProjections && result.drawn<=maxDrawn);
+            if (tick>=change+3) CHECK(result.drawn==16 && out.farthest==16);
+        }
+    }
+    std::puts("PASS fast camera turn: near markers replace distant ones at the draw cap");
+}
+int main() { routing();cache();drawing();longRange();budget();cachedGeometry();crowded();cameraTurn(); }

@@ -10,6 +10,7 @@ struct Defaults {
     int cash=1,drugs=1,safes=1,important=1;
     int language=Automatic;
     bool hostChinese=false;
+    bool layers=false;
 };
 struct Menu {
     using Value=std::atomic<int32_t>;
@@ -104,14 +105,14 @@ struct Menu {
                 std::clamp(int(strength),0,100)*.01f};
     }
     Appearance appearance() const {
-        return {std::clamp(int(radius),5,120),std::clamp(int(limit),1,int(maxDrawn)),
+        return {std::clamp(int(radius),5,maxRadiusMeters),std::clamp(int(limit),1,int(maxDrawn)),
                 std::clamp(int(opacity),10,100),diamond!=0,distance!=0};
     }
     void load(const Defaults& d) {
         hostChinese=d.hostChinese;
         chinese=useChinese(d.language,hostChinese);
         enabled=d.enabled!=0; assist=d.assist!=0; strength=std::clamp(d.strength,0,100);
-        radius=std::clamp(d.radius,5,120); limit=std::clamp(d.limit,1,int(maxDrawn));
+        radius=std::clamp(d.radius,5,maxRadiusMeters); limit=std::clamp(d.limit,1,int(maxDrawn));
         opacity=std::clamp(d.opacity,10,100); diamond=d.diamond!=0; distance=d.distance!=0;
         cash=d.cash!=0; drugs=d.drugs!=0; safes=d.safes!=0; important=d.important!=0;
         bypass=false;
@@ -196,7 +197,7 @@ struct Menu {
                                          enabled,setEnabled,this)) ||
             !number(Strength,strength,0,100,5,"%d%%") ||
             !(rows[ThroughWalls]=api->add_header(c,page,copy[ThroughWalls].zh)) ||
-            !toggle(Markers,assist) || !number(Radius,radius,5,120,5,"%d m") ||
+            !toggle(Markers,assist) || !number(Radius,radius,5,maxRadiusMeters,5,"%d m") ||
             !saved(Shape,api->add_list(c,page,copy[Shape].zh,copy[Shape].helpZh,
                                        shapesZh,2,diamond,setShape<true>,this)) ||
             !(englishShape=api->add_list(c,page,copy[Shape].en,copy[Shape].helpEn,

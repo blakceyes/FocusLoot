@@ -157,11 +157,16 @@ def verify_plugin(plugin, loader, checks, sdk_path):
             f"unexpected ASI dependencies: {sorted(imports)}")
     used = imports["vicehook.dll"]
     require(used == VICE_IMPORTS, f"ViceHook import mismatch: {sorted(used ^ VICE_IMPORTS)}")
-    missing = used - loader.exports()
+    available = loader.exports()
+    optional = {"layerBegin", "layerEnd", "layerDraw", "layerFree", "inputClaim", "inputRelease"}
+    require(all(name.encode() + b"\0" in plugin.data for name in optional),
+            "missing optional ViceHook export names")
+    print(f"INFO {loader.name}: {len(optional & available)}/{len(optional)} optional exports available")
+    missing = used - available
     require(not missing, f"missing installed ViceHook exports: {sorted(missing)}")
     require(plugin.exports() == ADDON_EXPORTS, f"unexpected addon exports: {plugin.exports()}")
     manifest = struct.pack("<4I65s97s33sx", 0x314D414B, 212, 1, 1, b"local.focusloot",
-                           "FocusLoot · 专注拾取".encode(), b"3.1.1")
+                           "FocusLoot · 专注拾取".encode(), b"3.1.2")
     require(manifest in plugin.data, "missing or stale Kerosene addon manifest")
     # Older builds could resolve world and HUD functions by name at runtime.
     for name in ("worldGetAll", "mapMarkerAdd", "mapMarkerRemove", "getTextWidth",

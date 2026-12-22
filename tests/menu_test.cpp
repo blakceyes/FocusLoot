@@ -1,3 +1,6 @@
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 #include "Menu.h"
 #include <algorithm>
 #include <cstdlib>
@@ -88,6 +91,7 @@ struct Host {
         api.add_int=[](void* c,KeroMenu p,const char* name,const char* help,int32_t v,
                        int32_t lo,int32_t hi,int32_t step,const char*,KeroIntFn fn,void* user) {
             CHECK(lo<=v && v<=hi && step>0);
+            if (!std::strcmp(name,"显示范围")) CHECK(lo==5 && hi==1000 && step==5);
             return get(c).add(p,Number,name,help,v,fn,user);
         };
         api.add_list=[](void* c,KeroMenu p,const char* name,const char* help,const char* const* values,
@@ -186,6 +190,13 @@ int main() {
     host.checkPage(false,0);
     CHECK(!host.find("Show distance").value && host.find("Display range").value==60);
 
+    host.find("Display range").change(1000);
+    CHECK(menu.appearance().radius==1000);
+    host.find("Display range").change(1005);
+    CHECK(menu.appearance().radius==1000);
+    host.find("Display range").change(0);
+    CHECK(menu.appearance().radius==5);
+
     // Old saved callbacks arrive after init, even for the hidden Chinese shape list.
     host.saved("现金与密码").change(0);
     host.saved("药物").change(0);
@@ -282,7 +293,7 @@ int main() {
     ini.opacity=-1;
     ini.strength=500;
     noHost.standalone(ini,false);
-    CHECK(noHost.on() && noHost.radius==120 && noHost.limit==1 && noHost.opacity==10);
+    CHECK(noHost.on() && noHost.radius==1000 && noHost.limit==1 && noHost.opacity==10);
     CHECK(noHost.options().intensity==1 && !noHost.chinese);
     const std::string resumed=noHost.toggleNotice();
     noHost.bypass=true;
@@ -295,7 +306,11 @@ int main() {
     CHECK(std::strstr(chinese.toggleNotice(),"临时原版"));
 
     auto checkLang=[](const char* text,bool expected) {
-        std::FILE* f=std::tmpfile();
+        // The Windows CRT tmpfile() may require write access to the drive root.
+        wchar_t dir[MAX_PATH]{},path[MAX_PATH]{};
+        const auto n=GetTempPathW(MAX_PATH,dir);
+        CHECK(n && n<MAX_PATH && GetTempFileNameW(dir,L"flt",0,path));
+        std::FILE* f=::_wfopen(path,L"w+bD");
         CHECK(f);
         CHECK(std::fwrite(text,1,std::strlen(text),f)==std::strlen(text));
         std::rewind(f);
