@@ -11,7 +11,7 @@
 
 [简体中文](README.md) · **English**
 
-[Download v3.1.3-test](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3-test/FocusLoot-v3.1.3-test-win64.zip) · [Release Notes & SHA-256](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.3-test)
+[Download v3.1.3](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3/FocusLoot-v3.1.3-win64.zip) · [Release Notes & SHA-256](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.3)
 
 </div>
 
@@ -28,7 +28,7 @@ FocusLoot is a native C++ ViceHook plugin (`.asi`) for **GTA VI Story Mode**. Wh
 - **Safe version validation** — Checks game build ID and 27 native routine fingerprints on startup (including 3 optional wall-query checks); falls back cleanly if mismatched.
 - **Standalone or hosted** — Works out of the box with ViceHook alone via `FocusLoot.ini`, or with Kerosene for live in-game controls.
 
-### New in 3.1.3-test
+### New in 3.1.3
 
 - **Fixed fully occluded loot not showing through walls**: Added `WallQuery` (default `1`), polling up to `512` loaded objects within `20 m` every `150 ms` during Focus Mode to catch cash, drugs, confirmed safes/lockboxes, jewelry, and collectibles with no native highlight submission.
 - **Deduplication & pickup clearing**: Wall-query markers deduplicate against native highlights, and each snapshot clears picked-up or unloaded objects.
@@ -74,7 +74,7 @@ Extract and run **`install.bat`** to install both `ViceHook.dll` and Kerosene in
 
 ### Step 2: Install FocusLoot
 
-1. Download [`FocusLoot-v3.1.3-test-win64.zip`](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3-test/FocusLoot-v3.1.3-test-win64.zip) from the [latest release](https://github.com/blakceyes/FocusLoot/releases/latest).
+1. Download [`FocusLoot-v3.1.3-win64.zip`](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3/FocusLoot-v3.1.3-win64.zip) from the [latest release](https://github.com/blakceyes/FocusLoot/releases/latest).
 2. Extract **`FocusLoot.asi`** into VODKA's `mods` directory next to `ViceHook.dll`.
    - **Upgrading:** Replace `FocusLoot.asi` and keep your existing `FocusLoot.ini` and Kerosene settings. All v3.1.x saved menu values carry over automatically.
    - **Standalone defaults (optional):** Copy `FocusLoot.example.ini` into `mods` as `FocusLoot.ini` if you want to customize defaults without Kerosene.

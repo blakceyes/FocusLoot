@@ -11,7 +11,7 @@
 
 **简体中文** · [English](README.en.md)
 
-[下载 v3.1.3-test](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3-test/FocusLoot-v3.1.3-test-win64.zip) · [版本说明与 SHA-256 校验](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.3-test)
+[下载 v3.1.3](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3/FocusLoot-v3.1.3-win64.zip) · [版本说明与 SHA-256 校验](https://github.com/blakceyes/FocusLoot/releases/tag/v3.1.3)
 
 </div>
 
@@ -28,7 +28,7 @@ FocusLoot 是一款基于 ViceHook 的原生 C++ 插件（`.asi`），适用于 
 - **安全版本校验** — 启动时自动核对游戏版本与 27 处原生专注函数指纹（含 3 处可选隔墙查询校验），不匹配时自动保留原版渲染或自动退回纯原生高亮模式。
 - **独立运行或集成菜单** — 仅安装 ViceHook 即可通过 `FocusLoot.ini` 独立运行；配合 Kerosene 可在游戏内实时调整标记和轮廓。
 
-### 3.1.3-test 更新
+### 3.1.3 更新
 
 - **修复完全遮挡时无法隔墙显示标记的问题**：新增 `WallQuery`（默认 `1`），开启专注模式时每 `150 ms` 查询玩家周围 `20 m` 内最多 `512` 个已加载物体，补查无原生高亮提交的战利品（现金、药物、已确认保险箱/锁箱、珠宝、收藏品）。
 - **自动去重与拾取清除**：补查结果与原生高亮自动去重；每次快照刷新自动清除已拾取或已卸载的物品。
@@ -79,7 +79,7 @@ FocusLoot 是一款基于 ViceHook 的原生 C++ 插件（`.asi`），适用于 
 
 ### 第二步：安装 FocusLoot 模组
 
-1. 前往 [FocusLoot 最新发布页](https://github.com/blakceyes/FocusLoot/releases/latest) 下载 [`FocusLoot-v3.1.3-test-win64.zip`](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3-test/FocusLoot-v3.1.3-test-win64.zip)。
+1. 前往 [FocusLoot 最新发布页](https://github.com/blakceyes/FocusLoot/releases/latest) 下载 [`FocusLoot-v3.1.3-win64.zip`](https://github.com/blakceyes/FocusLoot/releases/download/v3.1.3/FocusLoot-v3.1.3-win64.zip)。
 2. 解压后将 **`FocusLoot.asi`** 放入游戏兼容层的 `mods` 目录，与 `ViceHook.dll` 放在同一级。
    - **升级安装：** 直接覆盖旧的 `FocusLoot.asi`，保留已有的 `FocusLoot.ini` 与 Kerosene 配置，v3.1.x 保存的菜单选项会自动继承。
    - **无 Kerosene 自定义默认项（可选）：** 将压缩包内的 `FocusLoot.example.ini` 复制到 `mods` 目录并重命名为 `FocusLoot.ini`。
